@@ -56,7 +56,8 @@ async function supabaseRequest(table, { method = 'GET', query = '', body, prefer
     console.error(`Supabase ${method} ${table} failed (${response.status}): ${detail}`);
     throw Object.assign(new Error('The hosted database request failed. Check the Supabase setup and server logs.'), { status: 503 });
   }
-  return response.status === 204 ? null : response.json();
+  const responseText = await response.text();
+  return responseText ? JSON.parse(responseText) : null;
 }
 
 const tableForFile = filename => filename === usersFile ? 'issuer_accounts' : filename === sessionsFile ? 'issuer_sessions' : null;
