@@ -1,0 +1,34 @@
+[
+  {
+    "id": "SPK-STAR-0042",
+    "recipientName": "Jamie Rivera",
+    "achievement": "Community Star",
+    "issuerName": "Brightside Neighbourhood Club",
+    "issuedAt": "2026-11-20",
+    "citation": "For bringing neighbours together and making every new face feel at home.",
+    "recipientNote": "The block feels brighter because you’re part of it. Thank you, Jamie.",
+    "issuerCompany": "Brightside Neighbourhood Club",
+    "signatureName": "Avery Chen",
+    "theme": "radiant",
+    "language": "English",
+    "status": "valid",
+    "createdAt": "2026-11-20T13:20:00.000Z",
+    "demo": true
+  },
+  {
+    "id": "SPK-BLOOM-0201",
+    "recipientName": "Morgan Lee",
+    "achievement": "Garden Care Award",
+    "issuerName": "Brightside Neighbourhood Club",
+    "issuedAt": "2026-10-08",
+    "citation": "For giving our shared garden a season of care and helping it grow.",
+    "recipientNote": "Thank you for everything you planted and tended.",
+    "issuerCompany": "Brightside Neighbourhood Club",
+    "signatureName": "Avery Chen",
+    "theme": "calm",
+    "language": "English",
+    "status": "revoked",
+    "createdAt": "2026-10-08T10:15:00.000Z",
+    "demo": true
+  }
+]

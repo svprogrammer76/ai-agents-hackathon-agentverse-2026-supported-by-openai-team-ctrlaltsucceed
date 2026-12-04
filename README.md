@@ -20,19 +20,33 @@ Open [http://localhost:3000](http://localhost:3000). The server binds to `127.0.
 - Recipients open `/?certificate=CERTIFICATE_ID`; verifiers can open `/?verify=CERTIFICATE_ID`. Neither needs an account.
 - Company logo, signature image/name, and issuer style guide are saved in the issuer profile and snapshotted onto certificates.
 
-This local JSON store is prototype persistence, not a production identity/database system. Do not expose this server publicly. Production needs a managed database, real authentication/authorization, rate limits, secure deployment settings, and a proper QR encoder.
+Local development uses JSON files. Hosted deployments use Supabase Postgres for accounts, sessions, and certificates; the hosted server fails to start if the required Supabase settings are missing, preventing accidental writes to Render's temporary filesystem. This remains a hackathon prototype: password/session handling is app-managed rather than Supabase Auth, and production use would need security review, rate limits, monitoring, and proper asset storage.
+
+## Deploy a free demo on Render + Supabase
+
+The repository includes a free Render Blueprint and a Supabase schema. Render hosts the Node server; Supabase holds accounts, sessions, and certificate records so they survive Render's sleep/redeploy cycle. In Supabase Free, projects can pause after a week of inactivity; resume the project from its dashboard if that happens. Render's free web service spins down after 15 minutes without inbound traffic and can take about a minute to wake.
+
+1. Create a Supabase project on the free plan. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql) once.
+2. In Supabase **Project Settings → API**, copy the project URL and the `service_role` key. Treat the service role key as a server secret; never put it in frontend code, Git, or a public issue.
+3. Push the repository, including `render.yaml`, to GitHub. In Render choose **New → Blueprint**, connect the repository, and review the service.
+4. When Render requests the Blueprint's secret values, set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `OPENAI_API_KEY` directly in Render. Do not add them to `render.yaml` or commit `.env.local`.
+5. Deploy and open the generated `onrender.com` URL. Check issuer signup/login, issue/revoke, public certificate/verification links, and persistence after a restart.
+
+The free tiers have capacity and availability limits. Render sleeps after inactivity, while Supabase Free may pause an inactive project; neither is intended for a production certificate service. Check current [Render free service limits](https://render.com/docs/free), [Supabase pricing and quotas](https://supabase.com/pricing), and [Supabase pause behavior](https://supabase.com/docs/guides/platform/free-project-pausing).
 
 ## Connect the OpenAI API
 
-Copy `.env.example` to `.env.local`, then add your own project key and choose models enabled for that project:
+Copy `.env.example` to `.env.local`, then add your own project key and choose models enabled for that project. For local work, Supabase is optional and the app uses JSON files unless both Supabase variables are present. Production requires both values:
 
 ```env
 OPENAI_API_KEY=your-key-here
 OPENAI_MODEL=gpt-6.2-sol
 OPENAI_IMAGE_MODEL=gpt-image-2
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
 ```
 
-Restart the server after changing environment variables. The browser never receives the key. Without a key, AI drafting uses a clearly labeled local demo fallback; generated artwork, translation, and photo reading require live API access.
+Restart the server after changing environment variables. Keep both API keys server-side; the browser never receives them. Without an OpenAI key, AI drafting uses a clearly labeled local demo fallback; generated artwork, translation, and photo reading require live API access.
 
 ## Prototype features
 

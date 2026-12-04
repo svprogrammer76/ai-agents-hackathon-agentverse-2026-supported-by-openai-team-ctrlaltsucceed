@@ -8,11 +8,18 @@ import { promisify } from 'node:util';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicRoot = path.join(root, 'public');
-const dataRoot = path.join(root, 'data');
+loadEnv();
+const dataRoot = path.resolve(process.env.DATA_DIR || path.join(root, 'data'));
 const recordsFile = path.join(dataRoot, 'certificates.json');
-const seedFile = path.join(dataRoot, 'seed-certificates.json');
+const seedFile = path.join(root, 'data', 'seed-certificates.json');
 const usersFile = path.join(dataRoot, 'users.json');
 const sessionsFile = path.join(dataRoot, 'sessions.json');
+const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const useSupabase = Boolean(supabaseUrl && supabaseKey);
+if (process.env.NODE_ENV === 'production' && !useSupabase) {
+  throw new Error('Production requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Configure them before deploying.');
+}
 const scrypt = promisify(scryptCallback);
 const mimeTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon' };
 
@@ -31,9 +38,36 @@ function loadEnv() {
     }
   }
 }
-loadEnv();
+async function supabaseRequest(table, { method = 'GET', query = '', body, prefer } = {}) {
+  const response = await fetch(`${supabaseUrl}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+    method,
+    headers: {
+      apikey: supabaseKey,
+      // New sb_secret keys are sent as apikey only. Legacy service_role JWTs
+      // also work as a Bearer token for projects still using the old key format.
+      ...(supabaseKey.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${supabaseKey}` }),
+      'Content-Type': 'application/json',
+      ...(prefer ? { Prefer: prefer } : {})
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error(`Supabase ${method} ${table} failed (${response.status}): ${detail}`);
+    throw Object.assign(new Error('The hosted database request failed. Check the Supabase setup and server logs.'), { status: 503 });
+  }
+  return response.status === 204 ? null : response.json();
+}
 
+const tableForFile = filename => filename === usersFile ? 'issuer_accounts' : filename === sessionsFile ? 'issuer_sessions' : null;
 async function readRecords() {
+  if (useSupabase) {
+    const rows = await supabaseRequest('certificates', { query: 'select=payload&order=created_at.desc' });
+    if (rows.length) return rows.map(row => row.payload);
+    const seed = JSON.parse(await readFile(seedFile, 'utf8').catch(() => '[]'));
+    if (seed.length) await writeRecords(seed);
+    return seed;
+  }
   await mkdir(dataRoot, { recursive: true });
   if (!existsSync(recordsFile)) {
     const seed = await readFile(seedFile, 'utf8').catch(() => '[]');
@@ -43,11 +77,31 @@ async function readRecords() {
 }
 
 async function readJsonFile(filename, fallback = []) {
+  const table = tableForFile(filename);
+  if (useSupabase && table) {
+    const rows = await supabaseRequest(table, { query: 'select=payload' });
+    return rows.map(row => row.payload);
+  }
   await mkdir(dataRoot, { recursive: true });
   if (!existsSync(filename)) await writeFile(filename, JSON.stringify(fallback, null, 2), 'utf8');
   return JSON.parse(await readFile(filename, 'utf8'));
 }
 async function writeJsonFile(filename, value) {
+  const table = tableForFile(filename);
+  if (useSupabase && table) {
+    if (table === 'issuer_accounts') {
+      if (value.length) await supabaseRequest(table, { method: 'POST', query: 'on_conflict=id', prefer: 'resolution=merge-duplicates', body: value.map(payload => ({ id: payload.id, email: payload.email, payload })) });
+      return;
+    }
+    const rows = value.map(payload => ({ token_hash: payload.tokenHash, user_id: payload.userId, expires_at: payload.expiresAt, payload }));
+    const current = await supabaseRequest(table, { query: 'select=token_hash' });
+    if (rows.length) await supabaseRequest(table, { method: 'POST', query: 'on_conflict=token_hash', prefer: 'resolution=merge-duplicates', body: rows });
+    const keep = new Set(rows.map(row => row.token_hash));
+    for (const row of current) {
+      if (!keep.has(row.token_hash)) await supabaseRequest(table, { method: 'DELETE', query: `token_hash=eq.${encodeURIComponent(row.token_hash)}` });
+    }
+    return;
+  }
   await mkdir(dataRoot, { recursive: true });
   await writeFile(filename, JSON.stringify(value, null, 2), 'utf8');
 }
@@ -73,7 +127,8 @@ async function getSessionUser(req) {
   return users.find(user => user.id === session.userId) || null;
 }
 function setSessionCookie(res, token, maxAge = 60 * 60 * 24 * 7) {
-  res.setHeader('Set-Cookie', `brightside_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`);
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `brightside_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`);
 }
 async function startSession(res, user) {
   const token = randomBytes(32).toString('hex');
@@ -95,6 +150,10 @@ async function requireIssuer(req, res) {
 }
 
 async function writeRecords(records) {
+  if (useSupabase) {
+    if (records.length) await supabaseRequest('certificates', { method: 'POST', query: 'on_conflict=id', prefer: 'resolution=merge-duplicates', body: records.map(payload => ({ id: payload.id, issuer_id: payload.issuerId || null, status: payload.status || 'valid', created_at: payload.createdAt || new Date().toISOString(), payload })) });
+    return;
+  }
   await mkdir(dataRoot, { recursive: true });
   await writeFile(recordsFile, JSON.stringify(records, null, 2), 'utf8');
 }
@@ -495,6 +554,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || '127.0.0.1';
 server.on('error', error => {
   if (error.code === 'EADDRINUSE') {
     console.error(`Port ${port} is already in use. Stop the other Brightside server or set PORT to another local port and restart.`);
@@ -504,4 +564,4 @@ server.on('error', error => {
   console.error(error);
   process.exitCode = 1;
 });
-server.listen(port, '127.0.0.1', () => console.log(`Certificate Agent prototype running at http://localhost:${port}`));
+server.listen(port, host, () => console.log(`Certificate Agent prototype running at http://${host}:${port}`));

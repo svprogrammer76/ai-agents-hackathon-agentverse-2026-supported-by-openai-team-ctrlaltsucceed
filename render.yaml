@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: brightside-certificate-studio
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: echo "No build step required"
+    startCommand: node server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-6.2-sol
+      - key: OPENAI_IMAGE_MODEL
+        value: gpt-image-2

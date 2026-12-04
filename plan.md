@@ -2,8 +2,8 @@
 
 **Selected problem statement:** PS-01 — The Certificate Agent: Animated Achievement & Verification System  
 **Team:** Ctrl+Alt+Succeed  
-**Status:** Version 1 ready. 
-**Last updated:** 2026-12-04
+**Status:** Version 1 ready; Render demo deployment prepared, awaiting cost approval and deploy setup.
+**Last updated:** 2026-12-05
 
 ## 1. Product direction
 
@@ -213,7 +213,7 @@ Only the server creates IDs and writes issuance/status changes. AI suggestions a
 8. **Verification intelligence:** vision field-extraction endpoint is wired; the server matches the extracted ID and checks details against local records. The public verification URL now opens certificate details directly.
 9. **Localization and organization profiles:** translation endpoint and issuer style-guide preference are wired; tenant-isolated organization settings remain future work.
 10. **Polish and AI quality:** responsive layout, reveal motion, and reduced-motion behavior are implemented. QR encoding, formal evaluation cases, production rate limits/monitoring, and trace privacy review remain open.
-11. **Demo readiness:** prepare a short demo script and decide the hosting/database/deployment path before any public deployment.
+11. **Demo readiness:** Render Free + Supabase Free are the selected hackathon demo path. Run the Supabase schema, set server-side secrets, deploy the Blueprint, and perform a manual end-to-end persistence check.
 
 ## 11. Acceptance criteria
 
@@ -262,3 +262,4 @@ Only the server creates IDs and writes issuance/status changes. AI suggestions a
 - **2026-11-30 — Prototype corrections:** fixed direct verification links so they open the public verification result, added issuer logo/signature and printed ID/date, expanded theme choices, added issuer-only revocation, and implemented fixed-role issuer signup/login with local hashed-password/session storage. Recipients and verifiers remain guest experiences without signup. Updated local persistence/security limits in the README.
 - **2026-11-30 — Theme workflow correction:** user clarified that preset themes must change the overall certificate composition, background, frame, motifs, and typography—not only colors. The AI theme feature is an issuer design assistant that turns a brief into a bounded custom theme for preview, apply, and save. Optional text-free badge artwork stays as a separate certificate action and is not coupled to AI writing or theme generation.
 - **2026-12-04 — Bold theme spacing correction:** replaced the bold certificate footer's shrinkable flex row with a constrained three-column grid so signature, issue date, and certificate ID remain separate at preview and display sizes. Visually confirmed the corrected footer in the running studio.
+- **2026-12-05 — Free cloud deployment decision:** user chose free hosting and asked about Firebase/Supabase. Selected Supabase Postgres because the app's certificates, issuer accounts, and sessions are related records and its existing server can persist them without a framework rewrite. Added a server-only Supabase REST data layer with local JSON fallback, SQL schema with RLS enabled and client roles revoked, and a Render Free Blueprint with no local disk. Keep `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY` only in Render's server environment. Free-tier caveats: Render sleeps after 15 minutes of inactivity; Supabase Free may pause after a week of inactivity. Firebase remains a viable document-database alternative, but was not selected for this schema. Deployment still needs the user to create the Supabase project, run the SQL, configure secrets, and deploy from their connected GitHub repository.
