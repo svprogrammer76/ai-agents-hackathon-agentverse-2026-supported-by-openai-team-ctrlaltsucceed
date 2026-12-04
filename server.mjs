@@ -554,7 +554,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-const host = process.env.HOST || '127.0.0.1';
+// Render injects RENDER=true. Always listen on the public interface there,
+// even if a stale dashboard HOST value overrides the Blueprint setting.
+const host = process.env.RENDER ? '0.0.0.0' : (process.env.HOST || '127.0.0.1');
 server.on('error', error => {
   if (error.code === 'EADDRINUSE') {
     console.error(`Port ${port} is already in use. Stop the other Brightside server or set PORT to another local port and restart.`);
