@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <defs>
+    <linearGradient id="lavender" x1="34" y1="22" x2="270" y2="284" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9386F5" />
+      <stop offset="1" stop-color="#897AF0" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(6 5) scale(.96)">
+    <path fill="url(#lavender)" d="M137 5 224 2c39-1 66 25 69 63l6 101 1 27c2 48-23 78-70 83l-104 11C77 292 38 275 22 242 12 220 7 190 4 157l-3-35C-2 76 17 38 51 21 74 9 105 7 137 5Z" />
+    <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="6">
+      <path d="m147 102 6 96" />
+      <path d="m98 153 100-6" />
+      <path d="m109 118 78 67" />
+      <path d="m180 113-66 79" />
+    </g>
+  </g>
+</svg>
